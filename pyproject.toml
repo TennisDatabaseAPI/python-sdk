@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tennisdatabaseapi"
+dynamic = ["version"]
+description = "Official Python client for the Tennis Database API: tennis results since 1877, live scores, fixtures, rankings, Elo, match statistics, point by point, draws and closing prices."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Tennis Database API" }]
+keywords = [
+    "tennis", "tennis api", "tennis data", "tennis database", "tennis results", "tennis statistics", "tennis scores",
+    "live tennis scores", "atp", "wta", "itf", "grand slam", "wimbledon", "tennis rankings", "tennis elo", "head to head",
+    "point by point", "sports data", "sports api", "sdk", "asyncio",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: AsyncIO",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = ["httpx>=0.26,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-asyncio>=0.21", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://tennisdatabaseapi.com"
+Documentation = "https://tennisdatabaseapi.com/documentation"
+Source = "https://github.com/TennisDatabaseAPI/python-sdk"
+Issues = "https://github.com/TennisDatabaseAPI/python-sdk/issues"
+Changelog = "https://github.com/TennisDatabaseAPI/python-sdk/blob/main/CHANGELOG.md"
+Support = "https://tennisdatabaseapi.com/support"
+
+[tool.hatch.version]
+path = "src/tennisdatabaseapi/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tennisdatabaseapi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/tennisdatabaseapi", "tests", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+files = ["src/tennisdatabaseapi"]
