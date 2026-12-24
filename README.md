@@ -48,7 +48,7 @@ Older and lower-level matches have fewer details than recent tour matches. The [
 ## Install
 
 ```bash
-pip install git+https://github.com/TennisDatabaseAPI/python-sdk
+pip install tennisdatabaseapi
 ```
 
 Python 3.9 or newer. The only dependency is [httpx](https://www.python-httpx.org).
