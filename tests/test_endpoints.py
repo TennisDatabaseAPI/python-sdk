@@ -40,7 +40,7 @@ def test_a_method_sends_what_its_endpoint_takes(tennis, q, name):
     path = re.sub(r"\{\w+\}", "x1", spec["path"])
     assert (q.requests[0].method, q.path()) == (spec["method"], path)
     in_path = set(re.findall(r"\{(\w+)\}", spec["path"]))
-    assert set(q.query()) == set(spec["params"]) - in_path - LEFT_OUT
+    assert set(q.query()) == set(spec["params"]) - in_path - (LEFT_OUT if "limit" in spec["params"] else set())
     assert ("Free key" in (inspect.getdoc(fn) or "")) == spec["free"]
 
 

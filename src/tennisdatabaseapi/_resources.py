@@ -11,7 +11,7 @@ A page holds up to 50 rows, which ``limit`` makes smaller.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Generic, Optional, TypeVar, Union
 
 R = TypeVar("R")
@@ -34,12 +34,15 @@ class Matches(_Resource[R]):
     """Results, fixtures, live scores and everything held about one match."""
 
     def on_day(self, date: Optional[Day] = None, *, tour: Optional[str] = None, tier: Optional[str] = None,
-               tournament: Optional[str] = None, limit: Optional[int] = None, page: Optional[int] = None,
-               cursor: Optional[str] = None) -> R:
+               tournament: Optional[str] = None, date_from: Optional[Day] = None, date_to: Optional[Day] = None,
+               has_points: Optional[bool] = None, has_statistics: Optional[bool] = None, limit: Optional[int] = None,
+               page: Optional[int] = None, cursor: Optional[str] = None) -> R:
         """``GET /v1/matches``: every singles match of a day, with scores and closing prices. ``date`` can also be
-        ``today`` or ``yesterday``, and is today when left out. Free key."""
-        return self._get("/v1/matches", date=date, tour=tour, tier=tier, tournament=tournament, limit=limit, page=page,
-                         cursor=cursor)
+        ``today`` or ``yesterday``, and is today when left out.
+        ``date_from`` and ``date_to`` read a range instead, up to 366 days. Free key."""
+        return self._get("/v1/matches", date=date, tour=tour, tier=tier, tournament=tournament, date_from=date_from,
+                         date_to=date_to, has_points=has_points, has_statistics=has_statistics, limit=limit,
+                         page=page, cursor=cursor)
 
     def yesterday(self, *, tour: Optional[str] = None, tier: Optional[str] = None, limit: Optional[int] = None,
                   page: Optional[int] = None, cursor: Optional[str] = None) -> R:
@@ -47,21 +50,36 @@ class Matches(_Resource[R]):
         return self._get("/v1/results/yesterday", tour=tour, tier=tier, limit=limit, page=page, cursor=cursor)
 
     def fixtures(self, *, tour: Optional[str] = None, tier: Optional[str] = None, tournament: Optional[str] = None,
-                 limit: Optional[int] = None, page: Optional[int] = None, cursor: Optional[str] = None) -> R:
-        """``GET /v1/fixtures``: matches under way and up to two days ahead, with start time, rankings and Elo. Free key."""
-        return self._get("/v1/fixtures", tour=tour, tier=tier, tournament=tournament, limit=limit, page=page, cursor=cursor)
+                 player: Optional[str] = None, include: Optional[str] = None, limit: Optional[int] = None,
+                 page: Optional[int] = None, cursor: Optional[str] = None) -> R:
+        """``GET /v1/fixtures``: matches under way and up to two days ahead, with start time, rankings and Elo.
+        ``include`` is ``bookmakers``, ``markets`` or both with a comma between. Free key."""
+        return self._get("/v1/fixtures", tour=tour, tier=tier, tournament=tournament, player=player, include=include,
+                         limit=limit, page=page, cursor=cursor)
 
     def live(self, *, tour: Optional[str] = None, tier: Optional[str] = None, tournament: Optional[str] = None,
-             status: Optional[str] = None, limit: Optional[int] = None, page: Optional[int] = None,
-             cursor: Optional[str] = None) -> R:
+             status: Optional[str] = None, player: Optional[str] = None, match_id: Optional[str] = None,
+             limit: Optional[int] = None, page: Optional[int] = None, cursor: Optional[str] = None) -> R:
         """``GET /v1/live``: singles matches in play, read every 15 seconds, and those just finished. ``status`` is
         ``live`` or ``finished``."""
-        return self._get("/v1/live", tour=tour, tier=tier, tournament=tournament, status=status, limit=limit, page=page,
-                         cursor=cursor)
+        return self._get("/v1/live", tour=tour, tier=tier, tournament=tournament, status=status, player=player,
+                         match_id=match_id, limit=limit, page=page, cursor=cursor)
 
     def live_match(self, live_id: str) -> R:
         """``GET /v1/live/{id}``: one match in play, point by point. ``live_id`` is the ``lv_`` id from ``live()``."""
         return self._get("/v1/live/{id}", id=live_id)
+
+    def live_statistics(self, live_id: str, period: Optional[str] = None) -> R:
+        """``GET /v1/live/{id}/statistics``: running serve and return figures of a match in play. ``period`` is
+        ``match``, ``set_1`` to ``set_5`` or ``current_set``."""
+        return self._get("/v1/live/{id}/statistics", id=live_id, period=period)
+
+    def live_changes(self, since: Optional[str] = None, *, match: Optional[str] = None, player: Optional[str] = None,
+                     tour: Optional[str] = None, tier: Optional[str] = None, per_page: Optional[int] = None) -> R:
+        """``GET /v1/live/changes``: only what is new in live matches: each point, game and set. Pass the last
+        answer's ``meta["next_cursor"]`` as ``since`` to get what came after it."""
+        return self._get("/v1/live/changes", since=since, match=match, player=player, tour=tour, tier=tier,
+                         per_page=per_page)
 
     def get(self, match_id: str) -> R:
         """``GET /v1/matches/{id}``: one match in full, with statistics, prices, court, weather and every point. Free key."""
@@ -96,19 +114,43 @@ class Players(_Resource[R]):
         """``GET /v1/players/{id}``: a player's profile, with wins and losses by surface. Free key."""
         return self._get("/v1/players/{id}", id=player_id)
 
-    def matches(self, player_id: str, season: Optional[int] = None, *, limit: Optional[int] = None,
-                page: Optional[int] = None, cursor: Optional[str] = None) -> R:
-        """``GET /v1/players/{id}/matches``: a player's matches, newest first."""
-        return self._get("/v1/players/{id}/matches", id=player_id, season=season, limit=limit, page=page, cursor=cursor)
+    def matches(self, player_id: str, season: Optional[int] = None, *, date_from: Optional[Day] = None,
+                date_to: Optional[Day] = None, surface: Optional[str] = None, tier: Optional[str] = None,
+                round: Optional[str] = None, opponent: Optional[str] = None, opponent_rank_max: Optional[int] = None,
+                result: Optional[str] = None, status: Optional[str] = None, has_points: Optional[bool] = None,
+                has_statistics: Optional[bool] = None, limit: Optional[int] = None, page: Optional[int] = None,
+                cursor: Optional[str] = None) -> R:
+        """``GET /v1/players/{id}/matches``: a player's matches, newest first. ``result`` is ``won`` or ``lost``, and
+        ``opponent_rank_max=10`` keeps to opponents ranked in the top ten that day."""
+        return self._get("/v1/players/{id}/matches", id=player_id, season=season, date_from=date_from,
+                         date_to=date_to, surface=surface, tier=tier, round=round, opponent=opponent,
+                         opponent_rank_max=opponent_rank_max, result=result, status=status, has_points=has_points,
+                         has_statistics=has_statistics, limit=limit, page=page, cursor=cursor)
 
     def seasons(self, player_id: str) -> R:
         """``GET /v1/players/{id}/seasons``: won and lost by season, and by surface within each. Free key."""
         return self._get("/v1/players/{id}/seasons", id=player_id)
 
-    def statistics(self, player_id: str, season: Optional[int] = None, surface: Optional[str] = None) -> R:
+    def statistics(self, player_id: str, season: Optional[int] = None, surface: Optional[str] = None, *,
+                   date_from: Optional[Day] = None, date_to: Optional[Day] = None, tier: Optional[str] = None,
+                   round: Optional[str] = None, opponent: Optional[str] = None,  # noqa: A002
+                   opponent_rank_max: Optional[int] = None, result: Optional[str] = None,
+                   status: Optional[str] = None, before_match: Optional[str] = None,
+                   last_n: Optional[int] = None) -> R:
         """``GET /v1/players/{id}/statistics``: serve and return figures over many matches, beside those of the opponents.
-        ``surface`` is ``hard``, ``clay``, ``grass`` or ``carpet``."""
-        return self._get("/v1/players/{id}/statistics", id=player_id, season=season, surface=surface)
+        ``surface`` is ``hard``, ``clay``, ``grass`` or ``carpet``. ``last_n`` keeps to the latest matches, and
+        ``before_match`` to those completed before one started."""
+        return self._get("/v1/players/{id}/statistics", id=player_id, season=season, surface=surface,
+                         date_from=date_from, date_to=date_to, tier=tier, round=round, opponent=opponent,
+                         opponent_rank_max=opponent_rank_max, result=result, status=status, before_match=before_match,
+                         last_n=last_n)
+
+    def season_statistics(self, player_id: str, from_season: Optional[int] = None, to_season: Optional[int] = None, *,
+                          surface: Optional[str] = None) -> R:
+        """``GET /v1/players/{id}/statistics/seasons``: serve and return figures season by season, beside those of
+        the opponents."""
+        return self._get("/v1/players/{id}/statistics/seasons", id=player_id, from_season=from_season,
+                         to_season=to_season, surface=surface)
 
     def titles(self, player_id: str, tier: Optional[str] = None) -> R:
         """``GET /v1/players/{id}/titles``: every final won and lost, by level. Free key."""
@@ -129,6 +171,13 @@ class Players(_Resource[R]):
                      cursor: Optional[str] = None) -> R:
         """``GET /v1/h2h/{a}/{b}``: every meeting of two players. ``meta["wins"]`` has the count for each."""
         return self._get("/v1/h2h/{a}/{b}", a=player_id, b=opponent_id, limit=limit, page=page, cursor=cursor)
+
+    def head_to_head_statistics(self, player_id: str, opponent_id: str, *, surface: Optional[str] = None,
+                                season: Optional[int] = None, tier: Optional[str] = None) -> R:
+        """``GET /v1/h2h/{a}/{b}/statistics``: two players' serve and return figures added up over their matches
+        against each other."""
+        return self._get("/v1/h2h/{a}/{b}/statistics", a=player_id, b=opponent_id, surface=surface, season=season,
+                         tier=tier)
 
 
 class Rankings(_Resource[R]):
@@ -168,20 +217,25 @@ class Tournaments(_Resource[R]):
         """``GET /v1/tournaments/{id}/champions``: the final of every season, and who has won it most. Free key."""
         return self._get("/v1/tournaments/{id}/champions", id=tournament_id)
 
-    def season(self, tournament_id: str, season: int, *, limit: Optional[int] = None, page: Optional[int] = None,
+    def season(self, tournament_id: str, season: int, *, has_points: Optional[bool] = None,
+               has_statistics: Optional[bool] = None, limit: Optional[int] = None, page: Optional[int] = None,
                cursor: Optional[str] = None) -> R:
         """``GET /v1/tournaments/{id}/{season}``: every match of one season."""
-        return self._get("/v1/tournaments/{id}/{season}", id=tournament_id, season=season, limit=limit, page=page,
-                         cursor=cursor)
+        return self._get("/v1/tournaments/{id}/{season}", id=tournament_id, season=season, has_points=has_points,
+                         has_statistics=has_statistics, limit=limit, page=page, cursor=cursor)
 
     def draw(self, tournament_id: str, season: int) -> R:
         """``GET /v1/tournaments/{id}/{season}/draw``: one season round by round, with seeds and entry."""
         return self._get("/v1/tournaments/{id}/{season}/draw", id=tournament_id, season=season)
 
     def calendar(self, date: Optional[Day] = None, *, tour: Optional[str] = None, tier: Optional[str] = None,
-                 limit: Optional[int] = None, page: Optional[int] = None, cursor: Optional[str] = None) -> R:
-        """``GET /v1/calendar``: the events played in the week of a date, this week when left out. Free key."""
-        return self._get("/v1/calendar", date=date, tour=tour, tier=tier, limit=limit, page=page, cursor=cursor)
+                 season: Optional[int] = None, date_from: Optional[Day] = None, date_to: Optional[Day] = None,
+                 surface: Optional[str] = None, limit: Optional[int] = None, page: Optional[int] = None,
+                 cursor: Optional[str] = None) -> R:
+        """``GET /v1/calendar``: the events played in the week of a date, this week when left out.
+        ``season``, or ``date_from`` and ``date_to``, read further. Free key."""
+        return self._get("/v1/calendar", date=date, tour=tour, tier=tier, season=season, date_from=date_from,
+                         date_to=date_to, surface=surface, limit=limit, page=page, cursor=cursor)
 
 
 class Doubles(_Resource[R]):
@@ -241,13 +295,19 @@ class Database(_Resource[R]):
         """``GET /v1/search``: players and tournaments together, by at least 2 letters of a name. Free key."""
         return self._get("/v1/search", q=q)
 
-    def coverage(self) -> R:
+    def coverage(self, *, season: Optional[int] = None, tour: Optional[str] = None, tier: Optional[str] = None) -> R:
         """``GET /v1/meta/coverage``: what is held, season by season. Free key."""
-        return self._get("/v1/meta/coverage")
+        return self._get("/v1/meta/coverage", season=season, tour=tour, tier=tier)
 
     def freshness(self) -> R:
         """``GET /v1/freshness``: the newest day held of each kind of data. Not counted as a call. Free key."""
         return self._get("/v1/freshness")
+
+    def changes(self, since: Optional[Union[str, date, datetime]] = None, *, dataset: Optional[str] = None,
+                tour: Optional[str] = None, per_page: Optional[int] = None, cursor: Optional[str] = None) -> R:
+        """``GET /v1/changes``: which matches were added, corrected or removed since a time in UTC, the last 24 hours
+        when left out. ``dataset`` is ``matches``, ``points``, ``statistics`` or ``odds``."""
+        return self._get("/v1/changes", since=since, dataset=dataset, tour=tour, per_page=per_page, cursor=cursor)
 
 
 class Account(_Resource[R]):

@@ -82,7 +82,7 @@ There are more ready-to-run scripts in [`examples/`](examples).
 
 ## What the free key opens
 
-26 of the 41 endpoints here, marked **Free** in [the table below](#every-endpoint), at 10 calls a minute and 50 a day. Matches on it run from yesterday to two days ahead. Rankings, Elo, player profiles, titles and champions are open too.
+26 of the 46 endpoints here, marked **Free** in [the table below](#every-endpoint), at 10 calls a minute and 50 a day. Matches on it run from yesterday to two days ahead. Rankings, Elo, player profiles, titles and champions are open too.
 
 A call your plan does not reach raises `UpgradeRequiredError` and says which plan opens it. A single field your plan does not include is still there, as `None`, and `held_back` says so.
 
@@ -118,6 +118,12 @@ print(stats["set_1"]["break_points_won"])
 clay = tennis.players.statistics("pl_f560sfd7", season=2026, surface="clay")
 print(clay["stats"]["service_games_won"]["player"]["pct"])
 print(clay["stats"]["service_games_won"]["opponents"]["pct"])
+
+# season by season, and against one opponent
+for s in tennis.players.season_statistics("pl_f560sfd7", 2024)["seasons"]:
+    print(s["season"], s["matches_played"], "matches,", s["stats"]["aces"]["player"]["per_match"], "aces a match")
+both = tennis.players.head_to_head_statistics("pl_f560sfd7", "pl_3vde2gfg")
+print(both["matches_played"], "meetings,", both["stats"]["aces"]["player_a"]["total"], "aces to", both["stats"]["aces"]["player_b"]["total"])
 ```
 
 ### Rankings and Elo
@@ -154,6 +160,9 @@ for f in tennis.matches.fixtures(tier="tour").items():
 
 for m in tennis.matches.live().items():
     print(m["id"], m["score"], m["age_seconds"], "seconds old")
+
+news = tennis.matches.live_changes(tour="men")                  # the last 15 minutes
+later = tennis.matches.live_changes(news.meta["next_cursor"], tour="men")   # and only what came after
 ```
 
 ### Point by point
@@ -186,6 +195,8 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | `matches.fixtures()` | [`GET /v1/fixtures`](https://tennisdatabaseapi.com/documentation/endpoints/fixtures) | Matches under way and up to two days ahead, with start time, rankings and Elo | Free |
 | `matches.live()` | [`GET /v1/live`](https://tennisdatabaseapi.com/documentation/endpoints/live) | Singles matches in play, read every 15 seconds, and those just finished | Live |
 | `matches.live_match()` | [`GET /v1/live/{id}`](https://tennisdatabaseapi.com/documentation/endpoints/live-match) | One match in play, point by point | Live |
+| `matches.live_statistics()` | [`GET /v1/live/{id}/statistics`](https://tennisdatabaseapi.com/documentation/endpoints/live-statistics) | Running serve and return figures of a match in play | Live |
+| `matches.live_changes()` | [`GET /v1/live/changes`](https://tennisdatabaseapi.com/documentation/endpoints/live-changes) | Only what is new in live matches since the last call: each point, game and set | Live |
 | `matches.get()` | [`GET /v1/matches/{id}`](https://tennisdatabaseapi.com/documentation/endpoints/match) | One match in full, with statistics, prices, court, weather and every point | Free |
 | `matches.statistics()` | [`GET /v1/matches/{id}/statistics`](https://tennisdatabaseapi.com/documentation/endpoints/match-statistics) | Serve and return figures for the match and each set | Free |
 | `matches.points()` | [`GET /v1/matches/{id}/points`](https://tennisdatabaseapi.com/documentation/endpoints/match-points) | Every game and point, with who served and who broke | Free |
@@ -201,10 +212,12 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | `players.matches()` | [`GET /v1/players/{id}/matches`](https://tennisdatabaseapi.com/documentation/endpoints/player-matches) | A player's matches, newest first | Paid |
 | `players.seasons()` | [`GET /v1/players/{id}/seasons`](https://tennisdatabaseapi.com/documentation/endpoints/player-seasons) | Won and lost by season, and by surface within each | Free |
 | `players.statistics()` | [`GET /v1/players/{id}/statistics`](https://tennisdatabaseapi.com/documentation/endpoints/player-statistics) | Serve and return figures over many matches, beside those of the opponents | Paid |
+| `players.season_statistics()` | [`GET /v1/players/{id}/statistics/seasons`](https://tennisdatabaseapi.com/documentation/endpoints/player-statistics-seasons) | Serve and return figures season by season, beside those of the opponents | Paid |
 | `players.titles()` | [`GET /v1/players/{id}/titles`](https://tennisdatabaseapi.com/documentation/endpoints/player-titles) | Every final won and lost, by level | Free |
 | `players.rankings()` | [`GET /v1/players/{id}/rankings`](https://tennisdatabaseapi.com/documentation/endpoints/player-rankings) | Ranking and points week by week, newest first | Paid |
 | `players.elo()` | [`GET /v1/players/{id}/elo`](https://tennisdatabaseapi.com/documentation/endpoints/player-elo) | The Elo rating now, and before every match | Paid |
 | `players.head_to_head()` | [`GET /v1/h2h/{a}/{b}`](https://tennisdatabaseapi.com/documentation/endpoints/h2h) | Every meeting of two players | Paid |
+| `players.head_to_head_statistics()` | [`GET /v1/h2h/{a}/{b}/statistics`](https://tennisdatabaseapi.com/documentation/endpoints/h2h-statistics) | Two players' serve and return figures over their matches against each other | Paid |
 
 ### Rankings and Elo
 
@@ -256,6 +269,7 @@ Each endpoint links to its own page in the documentation, with every parameter. 
 | `database.search()` | [`GET /v1/search`](https://tennisdatabaseapi.com/documentation/endpoints/search) | Players and tournaments together, by at least 2 letters of a name | Free |
 | `database.coverage()` | [`GET /v1/meta/coverage`](https://tennisdatabaseapi.com/documentation/endpoints/coverage) | What is held, season by season | Free |
 | `database.freshness()` | [`GET /v1/freshness`](https://tennisdatabaseapi.com/documentation/endpoints/freshness) | The newest day held of each kind of data | Free |
+| `database.changes()` | [`GET /v1/changes`](https://tennisdatabaseapi.com/documentation/endpoints/changes) | Which matches were added, corrected or removed since a time | Paid |
 
 ### Your key
 
